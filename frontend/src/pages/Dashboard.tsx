@@ -12,9 +12,9 @@ import {
   YAxis,
 } from "recharts";
 import type { Notify, OnQueued, Page } from "../App";
-import { api, type CategorizationStats, type SpendingAlert } from "../api";
+import { api, type CategorizationStats, type ProductionAccuracy, type SpendingAlert } from "../api";
 import { Button, Card } from "../components/ui";
-import { formatMoney, formatMonthLong, formatMonthShort, shiftMonth } from "../format";
+import { formatDate, formatMoney, formatMonthLong, formatMonthShort, shiftMonth } from "../format";
 
 // Paletas validadas para daltonismo (scripts/validate_palette.js do skill dataviz).
 const COLORS = { income: "#2a78d6", expense: "#eb6834", grid: "#e1e0d9", axis: "#898781" };
@@ -186,23 +186,95 @@ export default function Dashboard({ onNavigate, notify, onQueued }: {
         </Card>
       </div>
 
-      <Card
-        title="Como suas transações deste mês foram categorizadas"
-        action={
-          stats.none > 0 && (
-            <Button variant="ghost" onClick={() => onNavigate("transactions")}>
-              Revisar {stats.none} pendentes
-            </Button>
-          )
-        }
-      >
-        <SourceBar stats={stats} />
-        <p className="mt-3 text-sm text-slate-500">
-          Etapas baratas e determinísticas vêm primeiro; o modelo de linguagem só recebe o que
-          sobrou. Cada correção sua vira memória e vale para as próximas importações.
-        </p>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card
+          title="Como suas transações deste mês foram categorizadas"
+          className="lg:col-span-3"
+          action={
+            stats.none > 0 && (
+              <Button variant="ghost" onClick={() => onNavigate("transactions")}>
+                Revisar {stats.none} pendentes
+              </Button>
+            )
+          }
+        >
+          <SourceBar stats={stats} />
+          <p className="mt-3 text-sm text-slate-500">
+            Etapas baratas e determinísticas vêm primeiro; o modelo de linguagem só recebe o que
+            sobrou. Cada correção sua vira memória e vale para as próximas importações.
+          </p>
+        </Card>
+
+        <AccuracyCard className="lg:col-span-2" />
+      </div>
     </div>
+  );
+}
+
+const ACCURACY_ROWS: {
+  key: Exclude<keyof ProductionAccuracy, "since" | "total">;
+  label: string;
+  sub?: boolean;
+}[] = [
+  { key: "rule", label: "Regras" },
+  { key: "llm", label: "IA" },
+  { key: "llm_low_confidence", label: "confiança abaixo de 60%", sub: true },
+  { key: "memory", label: "Memória" },
+];
+
+const percent = (value: number | null) => (value === null ? "—" : `${Math.round(value * 100)}%`);
+
+/** Acerto no uso real: quanto do que foi sugerido você não precisou corrigir (todos os meses). */
+function AccuracyCard({ className }: { className?: string }) {
+  const query = useQuery({ queryKey: ["accuracy"], queryFn: api.accuracy });
+  if (!query.data) return null;
+  const { total, since } = query.data;
+
+  return (
+    <Card title="Acerto da categorização" className={className}>
+      {total.suggested === 0 ? (
+        <p className="text-sm text-slate-500">
+          A medição começa na próxima importação: cada sugestão automática fica guardada, e cada
+          correção sua conta como erro.
+        </p>
+      ) : (
+        <>
+          <p className="text-2xl font-semibold text-slate-900">{percent(total.accuracy)}</p>
+          <p className="text-sm text-slate-500">
+            {total.corrected} de {total.suggested} sugestões corrigidas por você
+            {since && ` desde ${formatDate(since)}`}
+          </p>
+          <table className="mt-4 w-full text-sm">
+            <thead>
+              <tr className="text-left text-slate-500">
+                <th className="pb-1 font-normal">Etapa</th>
+                <th className="pb-1 text-right font-normal">Sugeridas</th>
+                <th className="pb-1 text-right font-normal">Corrigidas</th>
+                <th className="pb-1 text-right font-normal">Acerto</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums text-slate-700">
+              {ACCURACY_ROWS.map(({ key, label, sub }) => {
+                const row = query.data[key];
+                return (
+                  <tr key={key} className={sub ? "text-slate-500" : "border-t border-slate-100"}>
+                    <td className={sub ? "py-1.5 pl-4" : "py-1.5"}>{sub ? `↳ ${label}` : label}</td>
+                    <td className="py-1.5 text-right">{row.suggested}</td>
+                    <td className="py-1.5 text-right">{row.corrected}</td>
+                    <td className="py-1.5 text-right font-medium text-slate-900">{percent(row.accuracy)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs text-slate-400">
+            O que você não corrigiu conta como certo, então é um teto. A linha da IA com confiança
+            abaixo de 60% é a mais fiel: essas sugestões aparecem no filtro "Só o que precisa de
+            revisão".
+          </p>
+        </>
+      )}
+    </Card>
   );
 }
 

@@ -93,6 +93,22 @@ export interface DashboardSummary {
   alerts: SpendingAlert[];
 }
 
+export interface StageAccuracy {
+  suggested: number;
+  corrected: number;
+  accuracy: number | null;
+}
+
+/** Acerto da categorização no uso real, medido pelas correções (backend/app/services/accuracy.py). */
+export interface ProductionAccuracy {
+  since: string | null;
+  total: StageAccuracy;
+  rule: StageAccuracy;
+  llm: StageAccuracy;
+  memory: StageAccuracy;
+  llm_low_confidence: StageAccuracy;
+}
+
 export interface Health {
   status: string;
   llm_provider: string;
@@ -169,6 +185,7 @@ export const api = {
   categories: () => request<Category[]>("/categories"),
   summary: (month?: string) =>
     request<DashboardSummary>(`/dashboard/summary${month ? `?month=${month}` : ""}`),
+  accuracy: () => request<ProductionAccuracy>("/dashboard/accuracy"),
   transactions: (filters: TransactionFilters) => {
     const params = new URLSearchParams({ limit: "500" });
     Object.entries(filters).forEach(([key, value]) => {

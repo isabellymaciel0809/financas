@@ -78,6 +78,46 @@ def test_correcao_aprende_e_aplica_em_semelhantes(client):
     assert imported["categorization"]["memory"] == 1
 
 
+def test_acerto_em_producao_conta_as_correcoes(client, fake_llm):
+    fake_llm.answers = {"maria": ("Transferências", 0.8), "atelie": ("Mercado", 0.4)}
+    _upload(client)
+
+    antes = client.get("/api/dashboard/accuracy").json()
+    assert antes["total"] == {"suggested": 5, "corrected": 0, "accuracy": 1.0}
+    assert antes["rule"]["suggested"] == 2  # iFood e salário
+    assert antes["llm"]["suggested"] == 3  # Maria e as duas idas ao ateliê
+    assert antes["llm_low_confidence"]["suggested"] == 2  # ateliê, com 40%
+    assert antes["since"] is not None
+
+    items = client.get("/api/transactions").json()["items"]
+    by_desc = {t["description"]: t for t in items}
+    atelie = next(t for t in items if "ATELIE" in t["description"])
+    ifood = by_desc["Compra no débito - IFD*IFOOD"]
+    maria = by_desc["Pix enviado - Maria Oliveira"]
+
+    # Corrigir uma ida ao ateliê corrige a outra também: as duas sugestões estavam erradas.
+    client.patch(
+        f"/api/transactions/{atelie['id']}", json={"category_id": _category_id(client, "Lazer")}
+    )
+    # Escolher a mesma categoria que a regra deu não é correção.
+    client.patch(f"/api/transactions/{ifood['id']}", json={"category_id": ifood["category"]["id"]})
+    # Apagar a categoria é rejeitar a sugestão.
+    client.patch(f"/api/transactions/{maria['id']}", json={"category_id": None})
+
+    depois = client.get("/api/dashboard/accuracy").json()
+    assert depois["total"] == {"suggested": 5, "corrected": 3, "accuracy": 0.4}
+    assert depois["rule"] == {"suggested": 2, "corrected": 0, "accuracy": 1.0}
+    assert depois["llm"] == {"suggested": 3, "corrected": 3, "accuracy": 0.0}
+    assert depois["llm_low_confidence"] == {"suggested": 2, "corrected": 2, "accuracy": 0.0}
+    assert depois["memory"] == {"suggested": 0, "corrected": 0, "accuracy": None}
+
+
+def test_acerto_em_producao_sem_dados(client):
+    body = client.get("/api/dashboard/accuracy").json()
+    assert body["since"] is None
+    assert body["total"] == {"suggested": 0, "corrected": 0, "accuracy": None}
+
+
 def test_recategorizar_pendentes(client, fake_llm):
     _upload(client)  # a LLM falsa ainda não sabe responder nada: tudo fica pendente
     fake_llm.answers = {"maria": ("Transferências", 0.9), "atelie": ("Lazer", 0.9)}

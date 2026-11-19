@@ -48,6 +48,12 @@ test("visão geral: dados de exemplo mostram o alerta de gasto fora do padrão",
   await expect(alertas).toContainText("Compras");
   await expect(alertas).toContainText("acima da média");
   await expect(page.getByText("Categorizado automaticamente")).toBeVisible();
+
+  // Nada foi corrigido ainda: o acerto em produção mostra as sugestões, nenhuma corrigida.
+  const acerto = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Acerto da categorização" }) });
+  await expect(acerto).toContainText(/100%.*\b0 de \d+ sugestões corrigidas por você/);
 });
 
 test("extrato: lançamento por texto mostra a prévia e só salva ao confirmar", async ({ page }) => {

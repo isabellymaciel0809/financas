@@ -496,6 +496,27 @@ python -m evals.run_eval --provider ollama --model qwen2.5:1.5b --dataset evals/
 python -m evals.run_assistant_eval --provider ollama --model qwen2.5:1.5b --conjunto teste
 ```
 
+### Acerto em produção, medido pelas correções
+
+Os conjuntos rotulados medem o acerto antes de entregar. No uso real, quem rotula é a própria
+pessoa: cada correção dela é um erro da IA. Antes, a correção sobrescrevia `categorized_by` com
+`manual` e a sugestão original se perdia. Agora cada transação guarda a **primeira sugestão
+automática** (categoria, etapa e confiança) em colunas próprias, que nada sobrescreve. Uma
+sugestão conta como erro quando a categoria atual é outra. Depois da importação, só uma ação da
+pessoa muda a categoria: a correção, a categoria apagada ou a correção de outra transação do
+mesmo estabelecimento, que vale para as duas.
+
+O dashboard mostra o acerto geral e por etapa (regras, IA e memória), com uma linha à parte para
+as sugestões da IA com confiança abaixo de 60%, as que aparecem no filtro "Só o que precisa de
+revisão" ([`app/services/accuracy.py`](backend/app/services/accuracy.py), `GET /api/dashboard/accuracy`).
+
+Os limites, que o próprio card explica:
+
+- **É um teto.** O que a pessoa nunca conferiu conta como certo. Com poucas correções, o número
+  diz mais sobre quanto ela revisa do que sobre a IA.
+- **Começa do zero.** Transações de antes da migração ficam de fora: para elas, só restaram as
+  sugestões que ninguém corrigiu, e incluí-las inflaria o acerto.
+
 ## Stack
 
 **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Pydantic, SQLite (dev) / PostgreSQL (Docker), pytest, Ruff
@@ -576,7 +597,7 @@ Variáveis de ambiente (ou `backend/.env`, veja [`backend/.env.example`](backend
 
 ```bash
 cd backend
-pytest          # 250 testes: notas e cupons, planilha, itens, login, isolamento, migrações, IA
+pytest          # 254 testes: notas e cupons, planilha, itens, login, isolamento, migrações, IA
 pytest --cov    # o mesmo, com a cobertura do código (88%; o CI falha abaixo de 85%)
 ruff check .
 
@@ -654,7 +675,7 @@ frontend/src/
 - [x] Alertas de gastos fora do padrão no dashboard
 - [ ] Resumo mensal escrito pela IA, a partir dos alertas (com checagem de fatos)
 - [x] Lançamento por texto livre ("gastei 45 no mercado ontem")
-- [ ] Métricas de acerto da IA em produção, a partir das correções do usuário
+- [x] Métricas de acerto da IA em produção, a partir das correções do usuário
 - [x] Login com múltiplos usuários, cada um com os próprios dados
 - [ ] Compartilhar um organizador entre pessoas (ex.: sócios da mesma empresa)
 - [x] Limite de tentativas de login e conta administradora

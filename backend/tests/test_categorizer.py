@@ -85,6 +85,29 @@ def test_cascata_memoria_regra_llm(db):
     assert [i.description for i in llm.calls[0]] == ["Pix enviado - Maria Oliveira", "XPTO 123"]
 
 
+def test_guarda_a_primeira_sugestao(db):
+    tx = _tx(db, "Pix enviado - Maria Oliveira", -10000)
+    categorize_transactions(db, [tx], FakeLLM({"maria": ("Transferências", 0.7)}))
+    transferencias = _category(db, "Transferências").id
+    assert (tx.suggested_category_id, tx.suggested_by, tx.suggested_confidence) == (
+        transferencias,
+        "llm",
+        0.7,
+    )
+
+    # A pessoa apaga a categoria e a LLM sugere outra: a primeira sugestão continua guardada.
+    tx.category_id, tx.categorized_by, tx.confidence = None, CategorizedBy.none, None
+    categorize_transactions(db, [tx], FakeLLM({"maria": ("Lazer", 0.9)}))
+    assert tx.category.name == "Lazer"
+    assert (tx.suggested_category_id, tx.suggested_by) == (transferencias, "llm")
+
+
+def test_sem_categoria_nao_e_sugestao(db):
+    tx = _tx(db, "XPTO 123", -999)
+    categorize_transactions(db, [tx], FakeLLM())
+    assert tx.suggested_by is None
+
+
 def test_llm_categoria_inventada_e_descartada(db):
     llm = FakeLLM({"xpto": ("Categoria Que Nao Existe", 0.99)})
     tx = _tx(db, "XPTO", -100)

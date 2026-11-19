@@ -30,6 +30,7 @@ export function useCategorizationJob(onFinish: (categorized: number, error: stri
     const refresh = () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
+      queryClient.invalidateQueries({ queryKey: ["accuracy"] });
     };
     if (sawRunning.current) {
       sawRunning.current = false;

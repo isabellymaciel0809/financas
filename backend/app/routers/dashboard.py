@@ -12,8 +12,11 @@ from app.schemas import (
     CategoryTotal,
     DashboardSummary,
     MonthTotal,
+    ProductionAccuracy,
     SpendingAlert,
+    StageAccuracy,
 )
+from app.services.accuracy import Tally, production_accuracy
 from app.services.insights import spending_alerts
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -113,4 +116,24 @@ def summary(
             for a in spending_alerts(db, start, end)
             if a.category_id in categories
         ],
+    )
+
+
+@router.get("/accuracy", response_model=ProductionAccuracy)
+def accuracy(db: Session = Depends(get_db)):
+    """Acerto da categorização automática, medido pelas correções do usuário (todos os meses)."""
+    result = production_accuracy(db)
+
+    def out(tally: Tally) -> StageAccuracy:
+        return StageAccuracy(
+            suggested=tally.suggested, corrected=tally.corrected, accuracy=tally.accuracy
+        )
+
+    return ProductionAccuracy(
+        since=result.since,
+        total=out(result.total),
+        rule=out(result.by_stage["rule"]),
+        llm=out(result.by_stage["llm"]),
+        memory=out(result.by_stage["memory"]),
+        llm_low_confidence=out(result.llm_low_confidence),
     )

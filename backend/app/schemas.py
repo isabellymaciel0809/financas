@@ -137,6 +137,24 @@ class DashboardSummary(BaseModel):
     alerts: list[SpendingAlert] = []
 
 
+class StageAccuracy(BaseModel):
+    suggested: int
+    corrected: int  # a categoria atual é diferente da sugerida
+    accuracy: float | None  # 1 - corrigidas / sugeridas; vazio sem nenhuma sugestão
+
+
+class ProductionAccuracy(BaseModel):
+    """Acerto da categorização no uso real (veja app/services/accuracy.py)."""
+
+    since: date | None
+    total: StageAccuracy
+    rule: StageAccuracy
+    llm: StageAccuracy
+    memory: StageAccuracy
+    # Sugestões da LLM com confiança baixa: as que o app manda revisar.
+    llm_low_confidence: StageAccuracy
+
+
 class HealthOut(BaseModel):
     status: str
     llm_provider: str

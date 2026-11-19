@@ -150,12 +150,21 @@ class Transaction(Base):
     )
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+    # Primeira sugestão automática (memória, regra ou LLM), guardada à parte: a correção do
+    # usuário troca a categoria, mas não apaga o que foi sugerido. Daí sai o acerto em produção
+    # (app/services/accuracy.py). Texto, e não Enum do banco, como `Category.scope`.
+    suggested_category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id"), nullable=True
+    )
+    suggested_by: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    suggested_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     import_batch_id: Mapped[int | None] = mapped_column(
         ForeignKey("import_batches.id"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
-    category: Mapped[Category | None] = relationship(lazy="joined")
+    category: Mapped[Category | None] = relationship(lazy="joined", foreign_keys=[category_id])
 
 
 class MerchantMemory(Base):

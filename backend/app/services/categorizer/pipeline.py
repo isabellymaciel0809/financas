@@ -157,3 +157,9 @@ def _assign(
     tx.category_id = category_id
     tx.categorized_by = source
     tx.confidence = confidence
+    # Só a primeira sugestão conta: se a pessoa limpar a categoria e a LLM sugerir de novo, a
+    # primeira continua valendo (ela já foi rejeitada).
+    if category_id is not None and tx.suggested_by is None:
+        tx.suggested_category_id = category_id
+        tx.suggested_by = source.value
+        tx.suggested_confidence = confidence

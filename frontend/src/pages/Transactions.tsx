@@ -27,6 +27,7 @@ export default function Transactions({ notify, onQueued, jobRunning }: {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["transactions"] });
     queryClient.invalidateQueries({ queryKey: ["summary"] });
+    queryClient.invalidateQueries({ queryKey: ["accuracy"] });
   };
 
   const update = useMutation({

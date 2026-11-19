@@ -22,6 +22,7 @@ from app.schemas import (
     TransactionPage,
     TransactionUpdate,
 )
+from app.services.accuracy import REVIEW_THRESHOLD
 from app.services.background import categorization_job, queue_llm
 from app.services.categorizer.llm import LLMProvider
 from app.services.categorizer.pipeline import categorize_transactions, remember
@@ -58,7 +59,10 @@ def list_transactions(
     if needs_review:
         query = query.where(
             (Transaction.category_id.is_(None))
-            | ((Transaction.categorized_by == CategorizedBy.llm) & (Transaction.confidence < 0.6))
+            | (
+                (Transaction.categorized_by == CategorizedBy.llm)
+                & (Transaction.confidence < REVIEW_THRESHOLD)
+            )
         )
     if search:
         query = query.where(Transaction.description.ilike(f"%{search}%"))
