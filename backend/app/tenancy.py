@@ -28,11 +28,21 @@ from app.models import (
     ExpenseItem,
     ImportBatch,
     MerchantMemory,
+    RecurringDismissal,
     Supplier,
     Transaction,
 )
 
-OWNED = (Transaction, ImportBatch, MerchantMemory, Expense, ExpenseItem, Employee, Supplier)
+OWNED = (
+    Transaction,
+    ImportBatch,
+    MerchantMemory,
+    RecurringDismissal,
+    Expense,
+    ExpenseItem,
+    Employee,
+    Supplier,
+)
 SHARED_DEFAULTS = (Category,)  # vazio = padrão para todos
 USER_KEY = "user_id"
 ALL_USERS = "all_users"

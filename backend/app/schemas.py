@@ -155,6 +155,35 @@ class ProductionAccuracy(BaseModel):
     llm_low_confidence: StageAccuracy
 
 
+class RecurringItem(BaseModel):
+    """Assinatura ou conta fixa encontrada no extrato (veja app/services/recurring.py)."""
+
+    merchant_key: str
+    name: str  # o estabelecimento, como aparece no extrato
+    description: str  # a descrição completa da última cobrança
+    category: CategoryOut | None
+    fixed: bool  # valor fixo (assinatura) ou variável (luz, água)
+    amount_cents: int  # por mês
+    charges: int
+    last_date: date
+    next_date: date
+    late: bool  # passou do dia previsto e a cobrança não apareceu
+    days_late: int
+    previous_cents: int | None  # valor antes do reajuste na última cobrança
+    dismissed: bool  # o usuário disse que não é recorrente
+
+
+class RecurringSummary(BaseModel):
+    reference_date: date | None  # última transação do extrato: a base das previsões
+    monthly_total_cents: int
+    upcoming_this_month_cents: int  # o que ainda deve cair até o fim do mês de referência
+    items: list[RecurringItem]
+
+
+class RecurringDismissIn(BaseModel):
+    merchant_key: str = Field(min_length=1, max_length=120)
+
+
 class HealthOut(BaseModel):
     status: str
     llm_provider: str

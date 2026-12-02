@@ -6,6 +6,7 @@ import {
   LogOut,
   MessageCircle,
   Receipt,
+  Repeat,
   Table,
   Upload,
   UserRound,
@@ -26,6 +27,7 @@ const Employees = lazy(() => import("./pages/Employees"));
 const Expenses = lazy(() => import("./pages/Expenses"));
 const Items = lazy(() => import("./pages/Items"));
 const ImportPage = lazy(() => import("./pages/Import"));
+const Recurring = lazy(() => import("./pages/Recurring"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 
 export type Page =
@@ -34,6 +36,7 @@ export type Page =
   | "employees"
   | "dashboard"
   | "transactions"
+  | "recurring"
   | "assistant"
   | "import"
   | "account";
@@ -56,6 +59,7 @@ const NAV: { area: string; pages: { id: Page; label: string; icon: typeof Wallet
     pages: [
       { id: "dashboard", label: "Visão geral", icon: LayoutDashboard },
       { id: "transactions", label: "Extrato", icon: ListOrdered },
+      { id: "recurring", label: "Assinaturas", icon: Repeat },
       { id: "assistant", label: "Assistente", icon: MessageCircle },
       { id: "import", label: "Importar extrato", icon: Upload },
     ],
@@ -189,6 +193,7 @@ function Shell({ username }: { username: string }) {
         {page === "transactions" && (
           <Transactions notify={notify} onQueued={job.watch} jobRunning={job.running} />
         )}
+        {page === "recurring" && <Recurring onNavigate={setPage} notify={notify} />}
         {page === "assistant" && <Assistant />}
         {page === "import" && <ImportPage onNavigate={setPage} notify={notify} onQueued={job.watch} />}
         {page === "account" && <Account notify={notify} />}

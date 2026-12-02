@@ -46,6 +46,7 @@ export default function QuickEntry({ notify, onQueued, llmReady }: {
     onSuccess: (tx) => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
+      queryClient.invalidateQueries({ queryKey: ["recurring"] });
       if (tx.categorized_by === "none" && llmReady) onQueued(1);
       notify(
         `Lançado: ${tx.description}, ${formatMoney(Math.abs(tx.amount_cents))}` +

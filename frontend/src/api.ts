@@ -93,6 +93,30 @@ export interface DashboardSummary {
   alerts: SpendingAlert[];
 }
 
+/** Assinatura ou conta fixa encontrada no extrato (backend/app/services/recurring.py). */
+export interface RecurringItem {
+  merchant_key: string;
+  name: string;
+  description: string;
+  category: Category | null;
+  fixed: boolean; // valor fixo (assinatura) ou variável (luz, água)
+  amount_cents: number; // por mês
+  charges: number;
+  last_date: string;
+  next_date: string;
+  late: boolean; // passou do dia previsto e a cobrança não apareceu
+  days_late: number;
+  previous_cents: number | null; // valor antes do reajuste na última cobrança
+  dismissed: boolean; // você disse que não é recorrente
+}
+
+export interface RecurringSummary {
+  reference_date: string | null; // última transação do extrato: a base das previsões
+  monthly_total_cents: number;
+  upcoming_this_month_cents: number;
+  items: RecurringItem[];
+}
+
 export interface StageAccuracy {
   suggested: number;
   corrected: number;
@@ -186,6 +210,11 @@ export const api = {
   summary: (month?: string) =>
     request<DashboardSummary>(`/dashboard/summary${month ? `?month=${month}` : ""}`),
   accuracy: () => request<ProductionAccuracy>("/dashboard/accuracy"),
+  recurring: () => request<RecurringSummary>("/recurring"),
+  dismissRecurring: (merchant_key: string) =>
+    request<void>("/recurring/dismissals", json("POST", { merchant_key })),
+  undoDismissRecurring: (merchant_key: string) =>
+    request<void>(`/recurring/dismissals/${encodeURIComponent(merchant_key)}`, { method: "DELETE" }),
   transactions: (filters: TransactionFilters) => {
     const params = new URLSearchParams({ limit: "500" });
     Object.entries(filters).forEach(([key, value]) => {

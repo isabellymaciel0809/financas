@@ -13,7 +13,7 @@ import {
 } from "recharts";
 import type { Notify, OnQueued, Page } from "../App";
 import { api, type CategorizationStats, type ProductionAccuracy, type SpendingAlert } from "../api";
-import { Button, Card } from "../components/ui";
+import { Button, Card, StatTile } from "../components/ui";
 import { formatDate, formatMoney, formatMonthLong, formatMonthShort, shiftMonth } from "../format";
 
 // Paletas validadas para daltonismo (scripts/validate_palette.js do skill dataviz).
@@ -307,22 +307,6 @@ function Alerts({ alerts }: { alerts: SpendingAlert[] }) {
         })}
       </ul>
     </section>
-  );
-}
-
-function StatTile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "good" | "bad" }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p
-        className={`mt-1 text-2xl font-semibold ${
-          tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-red-600" : "text-slate-900"
-        }`}
-      >
-        {value}
-      </p>
-      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
-    </div>
   );
 }
 

@@ -12,7 +12,17 @@ from app.config import get_settings
 from app.database import SessionLocal, engine
 from app.deps import get_llm_provider
 from app.migrate import run_migrations
-from app.routers import assistant, auth, bi, dashboard, employees, expenses, misc, transactions
+from app.routers import (
+    assistant,
+    auth,
+    bi,
+    dashboard,
+    employees,
+    expenses,
+    misc,
+    recurring,
+    transactions,
+)
 from app.services.background import resume_in_background
 from app.services.ingest import seed_categories
 
@@ -49,7 +59,7 @@ app.add_middleware(
 # Públicas: login e health check. Todo o resto exige usuário logado (cookie ou HTTP Basic).
 app.include_router(auth.router, prefix="/api")
 app.include_router(misc.public_router, prefix="/api")
-for module in (misc, transactions, dashboard, assistant, expenses, employees, bi):
+for module in (misc, transactions, dashboard, recurring, assistant, expenses, employees, bi):
     app.include_router(module.router, prefix="/api", dependencies=[Depends(require_user)])
 
 

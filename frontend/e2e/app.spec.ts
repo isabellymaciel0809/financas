@@ -75,6 +75,55 @@ test("extrato: lançamento por texto mostra a prévia e só salva ao confirmar",
   await expect(linha).toContainText("-R$ 45,90");
 });
 
+/** Extrato com um reajuste e uma assinatura que parou de cobrar, em datas relativas a hoje. */
+function extratoAssinaturas(): string {
+  const dia = (diasAtras: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - diasAtras);
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+  };
+  const linhas = [
+    [dia(61), "-33.90", "e2e-1", "Compra no débito - DISNEY PLUS"],
+    [dia(31), "-33.90", "e2e-2", "Compra no débito - DISNEY PLUS"],
+    [dia(1), "-43.90", "e2e-3", "Compra no débito - DISNEY PLUS"], // reajuste
+    [dia(70), "-19.90", "e2e-4", "Compra no débito - DEEZER"],
+    [dia(40), "-19.90", "e2e-5", "Compra no débito - DEEZER"], // a de ~10 dias atrás não veio
+  ];
+  return ["Data,Valor,Identificador,Descrição", ...linhas.map((l) => l.join(","))].join("\n") + "\n";
+}
+
+test("assinaturas: reajuste, cobrança que não veio e 'não é assinatura'", async ({ page }) => {
+  await entrar(page); // os dados de exemplo já foram carregados no teste da visão geral
+  await page.getByRole("button", { name: "Importar extrato", exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "assinaturas.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(extratoAssinaturas()),
+  });
+  await expect(page.getByRole("button", { name: "Ver transações" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Assinaturas" }).click();
+  await expect(page.getByRole("heading", { name: "Assinaturas e contas fixas" })).toBeVisible();
+
+  const atencao = page.getByRole("region", { name: "Pedem atenção" });
+  await expect(atencao).toContainText("DISNEY PLUS: reajuste de R$ 33,90 para R$ 43,90");
+  await expect(atencao).toContainText(/DEEZER: a cobrança prevista para .* ainda não apareceu/);
+
+  // "Não é assinatura" tira do total; "Desfazer" devolve.
+  const porMes = page.locator("p", { hasText: /^Por mês$/ }).locator(".."); // o card, não a coluna
+  const totalAntes = (await porMes.textContent()) ?? "";
+  await page.getByRole("row").filter({ hasText: "Spotify" }).getByRole("button", { name: "Não é assinatura" }).click();
+  const descartadas = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Marcadas como não assinatura" }) });
+  await expect(descartadas).toContainText("Spotify");
+  await expect(porMes).not.toHaveText(totalAntes);
+
+  await descartadas.getByRole("button", { name: "Desfazer" }).click();
+  await expect(descartadas).toBeHidden();
+  await expect(porMes).toHaveText(totalAntes);
+});
+
 test("login: senha errada mostra o erro e não entra", async ({ page }) => {
   await entrar(page, "senha-errada-123");
   await expect(page.getByRole("alert")).toHaveText("Usuário ou senha incorretos.");

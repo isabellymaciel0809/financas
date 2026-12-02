@@ -31,6 +31,7 @@ export function useCategorizationJob(onFinish: (categorized: number, error: stri
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
       queryClient.invalidateQueries({ queryKey: ["accuracy"] });
+      queryClient.invalidateQueries({ queryKey: ["recurring"] });
     };
     if (sawRunning.current) {
       sawRunning.current = false;

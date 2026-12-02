@@ -185,6 +185,23 @@ class MerchantMemory(Base):
     hits: Mapped[int] = mapped_column(Integer, default=1)
 
 
+class RecurringDismissal(Base):
+    """Estabelecimento que o usuário disse que não é assinatura nem conta fixa
+    (app/services/recurring.py): sai da lista e do total mensal."""
+
+    __tablename__ = "recurring_dismissals"
+    __table_args__ = (
+        UniqueConstraint("user_id", "merchant_key", name="uq_recurring_dismissals_user_key"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Dono da linha (app/tenancy.py filtra toda consulta por ele).
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    merchant_key: Mapped[str] = mapped_column(String(120))
+
+
 # --- Lançamentos de despesa da empresa -------------------------------------------------------
 # Um lançamento pode vir de um XML de NF-e, de uma foto de cupom ou ser digitado à mão, e pode
 # estar ligado a um funcionário (folha, benefícios ou reembolso de despesa paga por ele).
