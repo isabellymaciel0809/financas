@@ -111,7 +111,36 @@ separação existe porque misturar as listas derrubou o acerto da IA (veja
   passado não tem meses vazios contados como "gastou zero".
 - **Lançamento por texto**: "gastei 45 no mercado ontem" ou "recebi 300 de freela dia 5" viram
   uma prévia editável, salva só quando você confirma. Veja [Lançamento por texto](#lançamento-por-texto).
+- **Assinaturas e contas fixas** encontradas no extrato, com o total por mês, reajustes e
+  cobranças que não vieram. Veja [Assinaturas e contas fixas](#assinaturas-e-contas-fixas).
 - **Dados de exemplo** com um clique, para conhecer o app sem precisar do seu extrato.
+
+### Assinaturas e contas fixas
+
+![Tela de assinaturas: total por mês, aviso de reajuste e de cobrança atrasada, e a lista de cobranças mensais](docs/img/assinaturas.png)
+
+A tela mostra quanto das despesas já está comprometido todo mês (Netflix, aluguel, luz,
+academia) e avisa quando algo muda: "DISNEY PLUS: reajuste de R$ 33,90 para R$ 43,90" ou "a
+cobrança prevista para dia 24 ainda não apareceu. Foi cancelada?".
+
+É uma **regra fixa, sem LLM**, pelo mesmo motivo dos alertas de gasto: o valor precisa estar
+certo e a regra precisa ser fácil de explicar ([`services/recurring.py`](backend/app/services/recurring.py)).
+
+- Do último pagamento para trás, vale a sequência de cobranças do mesmo estabelecimento com
+  **25 a 35 dias** entre uma e outra. Duas compras a menos de 25 dias (Uber, iFood) quebram a
+  sequência: não é mensal.
+- Valor igual (até 2% ou R$ 0,10 de diferença) é **assinatura**; valor parecido, como a conta de
+  luz, é **conta de valor variável** e entra pela mediana dos últimos meses. Se o valor mudou de
+  patamar na última cobrança, aparece o **reajuste**, uma vez só.
+- São precisas **3 cobranças**, ou 2 iguais ao centavo (assinatura nova). Conta de valor
+  variável precisa de 4: três gastos parecidos, um por mês, ainda podem ser coincidência, como
+  o mercado.
+- A data de referência é a **última transação do extrato**, não a de hoje: quem importou o
+  extrato até o dia 12 não vê a cobrança do dia 15 como atrasada.
+- O que não for assinatura sai do total com **"Não é assinatura"** (por usuário, pode ser desfeito).
+
+Limitações conhecidas: assinatura anual não é detectada, e duas assinaturas do mesmo
+estabelecimento (YouTube Premium e Google One, ambos "google") atrapalham uma à outra.
 
 ## Leitura de notas e cupons
 
@@ -597,7 +626,7 @@ Variáveis de ambiente (ou `backend/.env`, veja [`backend/.env.example`](backend
 
 ```bash
 cd backend
-pytest          # 254 testes: notas e cupons, planilha, itens, login, isolamento, migrações, IA
+pytest          # 277 testes: notas e cupons, planilha, itens, login, isolamento, migrações, IA
 pytest --cov    # o mesmo, com a cobertura do código (88%; o CI falha abaixo de 85%)
 ruff check .
 
@@ -607,8 +636,8 @@ npm run test:e2e                  # teste end-to-end num navegador de verdade
 ```
 
 O **teste end-to-end** (Playwright) abre o app num Chromium, cria a conta, envia um XML de nota
-fiscal, carrega os dados de exemplo, confere o alerta do dashboard, faz um lançamento por texto
-e testa o erro de senha. Ele sobe
+fiscal, carrega os dados de exemplo, confere o alerta do dashboard, faz um lançamento por texto,
+confere as assinaturas (reajuste, cobrança atrasada e "Não é assinatura") e testa o erro de senha. Ele sobe
 a API sozinho, com um banco novo numa pasta temporária ([`scripts/e2e_server.py`](backend/scripts/e2e_server.py)),
 então nunca toca no banco de desenvolvimento. Logo na primeira execução, ele achou um falso
 alarme que os testes de unidade tratavam como "esperado": **toda NF-e com desconto num item ia
@@ -643,6 +672,7 @@ backend/app/
     ├── assistant.py         # ferramentas do assistente e prompt
     ├── importer.py          # parsers de CSV (Nubank, Inter, genérico) e OFX
     ├── ingest.py            # caso de uso: importar → deduplicar → categorizar
+    ├── recurring.py         # assinaturas e contas fixas (regra fixa, sem LLM)
     ├── text.py              # normalização de descrições e chave do estabelecimento
     └── categorizer/
         ├── pipeline.py      # cascata memória → regras → LLM
@@ -652,7 +682,7 @@ backend/app/
 backend/evals/               # conjuntos rotulados (desenvolvimento e teste) + avaliação
 backend/scripts/             # reimportar a planilha da empresa; criar usuário / trocar senha
 frontend/src/
-├── pages/                   # Lançamentos, revisão, Funcionários, Extrato, Assistente
+├── pages/                   # Lançamentos, revisão, Funcionários, Extrato, Assinaturas, Assistente
 └── components/ui.tsx
 ```
 
@@ -673,6 +703,8 @@ frontend/src/
 - [ ] Comparar um modelo maior (7B), numa máquina com mais memória
 - [x] Categoria "Cuidados pessoais" (barbearia, salão), medida antes e depois
 - [x] Alertas de gastos fora do padrão no dashboard
+- [x] Assinaturas e contas fixas encontradas no extrato, com reajustes e cobranças que não vieram
+- [ ] Assinaturas anuais e duas assinaturas no mesmo estabelecimento
 - [ ] Resumo mensal escrito pela IA, a partir dos alertas (com checagem de fatos)
 - [x] Lançamento por texto livre ("gastei 45 no mercado ontem")
 - [x] Métricas de acerto da IA em produção, a partir das correções do usuário
